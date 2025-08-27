@@ -1,0 +1,25 @@
+{
+  "source": {
+    "include": [
+      "D:/Full Stack Development/Book-Bazaar/Backend",
+      "D:/Full Stack Development/Book-Bazaar/Backend/routes",
+      "D:/Full Stack Development/Book-Bazaar/Frontend/frontend/src"
+    ],
+    "includePattern": ".+\\.js(x)?$",
+    "excludePattern": "(node_modules|\\.git|\\.vscode|\\.idea|\\.next|build|dist|out|coverage|temp|tmp|/\\.[^/]*$)"
+  },
+  "plugins": [],
+  "opts": {
+    "encoding": "utf8",
+    "destination": "./docs/",
+    "recurse": true,
+    "verbose": true
+  },
+  "templates": {
+    "cleverLinks": false,
+    "monospaceLinks": false,
+    "default": {
+      "outputSourceFiles": true
+    }
+  }
+}

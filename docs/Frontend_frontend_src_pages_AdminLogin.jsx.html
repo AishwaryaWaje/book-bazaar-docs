@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: Frontend/frontend/src/pages/AdminLogin.jsx</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: Frontend/frontend/src/pages/AdminLogin.jsx</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>import React, { useState } from "react";
+import axios from "axios";
+import { useNavigate } from "react-router-dom";
+
+const API = import.meta.env.VITE_API_URL;
+
+/**
+ * @description AdminLogin component for authenticating administrators.
+ * @returns {JSX.Element} The AdminLogin page component.
+ */
+const AdminLogin = () => {
+  /** @type {string} */
+  const [email, setEmail] = useState("");
+  /** @type {string} */
+  const [password, setPassword] = useState("");
+  /** @type {string} */
+  const [error, setError] = useState("");
+  const navigate = useNavigate();
+
+  /**
+   * @description Handles the admin login form submission.
+   * Authenticates admin credentials and redirects to the admin dashboard on success.
+   * @param {React.FormEvent&lt;HTMLFormElement>} e - The event object.
+   * @returns {Promise&lt;void>}
+   */
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    setError("");
+
+    try {
+      const res = await axios.post(`${API}/api/admin/login`, { email, password });
+      const { user, token } = res.data;
+
+      if (user.isAdmin) {
+        localStorage.setItem("admin", JSON.stringify(user));
+        localStorage.setItem("token", token);
+        navigate("/admin");
+      } else {
+        setError("Access denied. Not an admin.");
+      }
+    } catch (err) {
+      console.error(err);
+      setError("Invalid credentials or server error");
+    }
+  };
+
+  return (
+    &lt;div className="flex flex-col items-center justify-center h-screen bg-gray-50">
+      &lt;h2 className="text-2xl font-semibold mb-4">Admin Login&lt;/h2>
+      &lt;form
+        onSubmit={handleLogin}
+        className="w-full max-w-sm space-y-4 bg-white p-6 rounded shadow">
+        &lt;input
+          type="email"
+          placeholder="Admin Email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          className="w-full border px-4 py-2 rounded"
+          required
+        />
+        &lt;input
+          type="password"
+          placeholder="Password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          className="w-full border px-4 py-2 rounded"
+          required
+        />
+        {error &amp;&amp; &lt;p className="text-red-500 text-sm">{error}&lt;/p>}
+        &lt;button type="submit" className="w-full bg-blue-600 text-white py-2 rounded cursor-pointer">
+          Login
+        &lt;/button>
+      &lt;/form>
+    &lt;/div>
+  );
+};
+
+export default AdminLogin;
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Global</h3><ul><li><a href="global.html#AddBook">AddBook</a></li><li><a href="global.html#Admin">Admin</a></li><li><a href="global.html#AdminLogin">AdminLogin</a></li><li><a href="global.html#App">App</a></li><li><a href="global.html#BookPreviewPane">BookPreviewPane</a></li><li><a href="global.html#ChatModal">ChatModal</a></li><li><a href="global.html#ChatPane">ChatPane</a></li><li><a href="global.html#FiltersBar">FiltersBar</a></li><li><a href="global.html#Footer">Footer</a></li><li><a href="global.html#ForgotPassword">ForgotPassword</a></li><li><a href="global.html#Home">Home</a></li><li><a href="global.html#Login">Login</a></li><li><a href="global.html#Messages">Messages</a></li><li><a href="global.html#MyBooks">MyBooks</a></li><li><a href="global.html#MyOrders">MyOrders</a></li><li><a href="global.html#Navbar">Navbar</a></li><li><a href="global.html#PORT">PORT</a></li><li><a href="global.html#Register">Register</a></li><li><a href="global.html#RequireAdmin">RequireAdmin</a></li><li><a href="global.html#SearchResults">SearchResults</a></li><li><a href="global.html#addToWishlist">addToWishlist</a></li><li><a href="global.html#adminLogin">adminLogin</a></li><li><a href="global.html#adminLogout">adminLogout</a></li><li><a href="global.html#app">app</a></li><li><a href="global.html#createBook">createBook</a></li><li><a href="global.html#deleteBook">deleteBook</a></li><li><a href="global.html#deleteBookByAdmin">deleteBookByAdmin</a></li><li><a href="global.html#deleteConversation">deleteConversation</a></li><li><a href="global.html#ensureParticipant">ensureParticipant</a></li><li><a href="global.html#forgotPassword">forgotPassword</a></li><li><a href="global.html#generateAdminToken">generateAdminToken</a></li><li><a href="global.html#getAdminUser">getAdminUser</a></li><li><a href="global.html#getAllBooks">getAllBooks</a></li><li><a href="global.html#getAllOrders">getAllOrders</a></li><li><a href="global.html#getAnalytics">getAnalytics</a></li><li><a href="global.html#getBooks">getBooks</a></li><li><a href="global.html#getCurrentUser">getCurrentUser</a></li><li><a href="global.html#getGenres">getGenres</a></li><li><a href="global.html#getMessages">getMessages</a></li><li><a href="global.html#getMyBooks">getMyBooks</a></li><li><a href="global.html#getMyOrders">getMyOrders</a></li><li><a href="global.html#getOrCreateConversation">getOrCreateConversation</a></li><li><a href="global.html#getOtherParticipant">getOtherParticipant</a></li><li><a href="global.html#getPreviewText">getPreviewText</a></li><li><a href="global.html#getProfile">getProfile</a></li><li><a href="global.html#getToken">getToken</a></li><li><a href="global.html#getUserConversations">getUserConversations</a></li><li><a href="global.html#getWishlist">getWishlist</a></li><li><a href="global.html#idToStr">idToStr</a></li><li><a href="global.html#io">io</a></li><li><a href="global.html#isAdmin">isAdmin</a></li><li><a href="global.html#login">login</a></li><li><a href="global.html#logout">logout</a></li><li><a href="global.html#logoutAdmin">logoutAdmin</a></li><li><a href="global.html#logoutUser">logoutUser</a></li><li><a href="global.html#placeOrder">placeOrder</a></li><li><a href="global.html#protect">protect</a></li><li><a href="global.html#refreshToken">refreshToken</a></li><li><a href="global.html#register">register</a></li><li><a href="global.html#removeFromWishlist">removeFromWishlist</a></li><li><a href="global.html#resetPassword">resetPassword</a></li><li><a href="global.html#searchBook">searchBook</a></li><li><a href="global.html#sendMessage">sendMessage</a></li><li><a href="global.html#server">server</a></li><li><a href="global.html#shuffleArray">shuffleArray</a></li><li><a href="global.html#socket">socket</a></li><li><a href="global.html#storage">storage</a></li><li><a href="global.html#updateBook">updateBook</a></li><li><a href="global.html#updateBookByAdmin">updateBookByAdmin</a></li><li><a href="global.html#updateOrderStatus">updateOrderStatus</a></li><li><a href="global.html#upload">upload</a></li><li><a href="global.html#verifyOtp">verifyOtp</a></li></ul>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc/jsdoc">JSDoc 4.0.4</a> on Wed Aug 27 2025 13:55:16 GMT+0530 (India Standard Time)
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

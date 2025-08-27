@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: Frontend/frontend/src/components/Filterbar.jsx</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: Frontend/frontend/src/components/Filterbar.jsx</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>import { React, useEffect, useState } from "react";
+import axios from "axios";
+
+const API = import.meta.env.VITE_API_URL;
+/**
+ * @typedef {object} FilterState
+ * @property {string} [genere] - The selected genre filter.
+ * @property {string} [condition] - The selected condition filter.
+ * @property {number|string} [minPrice] - The minimum price filter.
+ * @property {number|string} [maxPrice] - The maximum price filter.
+ */
+/**
+ * @description FiltersBar component for filtering book listings.
+ * @param {object} props - React props.
+ * @param {FilterState} props.filters - The current filter state.
+ * @param {React.Dispatch&lt;React.SetStateAction&lt;FilterState>>} props.setFilters - Function to update the filter state.
+ * @returns {JSX.Element} The FiltersBar component.
+ */
+const FiltersBar = ({ filters, setFilters }) => {
+  /** @type {Array&lt;string>} */
+  const [genres, setGenres] = useState([]);
+
+  /**
+   * @description Effect hook to fetch available genres from the API on component mount.
+   */
+  useEffect(() => {
+    const fetchGenres = async () => {
+      try {
+        const res = await axios.get(`${API}/api/books/genres`);
+        setGenres(res.data);
+      } catch (err) {
+        console.error("Failed to fetch genres", err);
+      }
+    };
+    fetchGenres();
+  }, []);
+
+  /**
+   * @description Handles changes in the genre and condition select inputs.
+   * @param {React.ChangeEvent&lt;HTMLSelectElement>} e - The event object.
+   * @returns {void}
+   */
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setFilters((prev) => ({ ...prev, [name]: value }));
+  };
+
+  /**
+   * @description Handles changes in the price range select input.
+   * Updates `minPrice` and `maxPrice` in the filter state based on the selected range.
+   * @param {React.ChangeEvent&lt;HTMLSelectElement>} e - The event object.
+   * @returns {void}
+   */
+  const handlePriceChange = (e) => {
+    const value = e.target.value;
+    let minPrice = "",
+      maxPrice = "";
+
+    switch (value) {
+      case "0-199":
+        minPrice = 0;
+        maxPrice = 199;
+        break;
+      case "200-299":
+        minPrice = 200;
+        maxPrice = 299;
+        break;
+      case "300-499":
+        minPrice = 300;
+        maxPrice = 499;
+        break;
+      case "500-699":
+        minPrice = 500;
+        maxPrice = 699;
+        break;
+      case "700-999":
+        minPrice = 700;
+        maxPrice = 999;
+        break;
+      case "1000+":
+        minPrice = 1000;
+        maxPrice = "";
+        break;
+      default:
+        minPrice = "";
+        maxPrice = "";
+    }
+
+    setFilters((prev) => ({ ...prev, minPrice, maxPrice }));
+  };
+
+  return (
+    &lt;div className="sticky top-[52px] z-40 bg-white shadow-md h-12 flex items-center gap-3 w-full px-4">
+      &lt;select
+        name="genere"
+        value={filters.genere}
+        onChange={handleChange}
+        className="border px-3 py-1 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+        &lt;option value="">All Genres&lt;/option>
+        {genres.map((g) => (
+          &lt;option key={g} value={g}>
+            {g}
+          &lt;/option>
+        ))}
+      &lt;/select>
+
+      &lt;select
+        name="condition"
+        value={filters.condition}
+        onChange={handleChange}
+        className="border px-3 py-1 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+        &lt;option value="">All Conditions&lt;/option>
+        &lt;option value="Brand New">Brand New&lt;/option>
+        &lt;option value="Like New">Like New&lt;/option>
+        &lt;option value="Good">Good&lt;/option>
+        &lt;option value="Acceptable">Acceptable&lt;/option>
+        &lt;option value="Worn">Worn&lt;/option>
+        &lt;option value="Damaged">Damaged&lt;/option>
+      &lt;/select>
+
+      &lt;select
+        name="priceRange"
+        onChange={handlePriceChange}
+        className="border px-3 py-1 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+        value={
+          filters.minPrice === "" &amp;&amp; filters.maxPrice === ""
+            ? ""
+            : filters.maxPrice === ""
+            ? "1000+"
+            : `${filters.minPrice}-${filters.maxPrice}`
+        }>
+        &lt;option value="">All Prices&lt;/option>
+        &lt;option value="0-199">₹199 and below&lt;/option>
+        &lt;option value="200-299">₹200 - ₹299&lt;/option>
+        &lt;option value="300-499">₹300 - ₹499&lt;/option>
+        &lt;option value="500-699">₹500 - ₹699&lt;/option>
+        &lt;option value="700-999">₹700 - ₹999&lt;/option>
+        &lt;option value="1000+">₹1000 and above&lt;/option>
+      &lt;/select>
+    &lt;/div>
+  );
+};
+
+export default FiltersBar;
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Global</h3><ul><li><a href="global.html#AddBook">AddBook</a></li><li><a href="global.html#Admin">Admin</a></li><li><a href="global.html#AdminLogin">AdminLogin</a></li><li><a href="global.html#App">App</a></li><li><a href="global.html#BookPreviewPane">BookPreviewPane</a></li><li><a href="global.html#ChatModal">ChatModal</a></li><li><a href="global.html#ChatPane">ChatPane</a></li><li><a href="global.html#FiltersBar">FiltersBar</a></li><li><a href="global.html#Footer">Footer</a></li><li><a href="global.html#ForgotPassword">ForgotPassword</a></li><li><a href="global.html#Home">Home</a></li><li><a href="global.html#Login">Login</a></li><li><a href="global.html#Messages">Messages</a></li><li><a href="global.html#MyBooks">MyBooks</a></li><li><a href="global.html#MyOrders">MyOrders</a></li><li><a href="global.html#Navbar">Navbar</a></li><li><a href="global.html#PORT">PORT</a></li><li><a href="global.html#Register">Register</a></li><li><a href="global.html#RequireAdmin">RequireAdmin</a></li><li><a href="global.html#SearchResults">SearchResults</a></li><li><a href="global.html#addToWishlist">addToWishlist</a></li><li><a href="global.html#adminLogin">adminLogin</a></li><li><a href="global.html#adminLogout">adminLogout</a></li><li><a href="global.html#app">app</a></li><li><a href="global.html#createBook">createBook</a></li><li><a href="global.html#deleteBook">deleteBook</a></li><li><a href="global.html#deleteBookByAdmin">deleteBookByAdmin</a></li><li><a href="global.html#deleteConversation">deleteConversation</a></li><li><a href="global.html#ensureParticipant">ensureParticipant</a></li><li><a href="global.html#forgotPassword">forgotPassword</a></li><li><a href="global.html#generateAdminToken">generateAdminToken</a></li><li><a href="global.html#getAdminUser">getAdminUser</a></li><li><a href="global.html#getAllBooks">getAllBooks</a></li><li><a href="global.html#getAllOrders">getAllOrders</a></li><li><a href="global.html#getAnalytics">getAnalytics</a></li><li><a href="global.html#getBooks">getBooks</a></li><li><a href="global.html#getCurrentUser">getCurrentUser</a></li><li><a href="global.html#getGenres">getGenres</a></li><li><a href="global.html#getMessages">getMessages</a></li><li><a href="global.html#getMyBooks">getMyBooks</a></li><li><a href="global.html#getMyOrders">getMyOrders</a></li><li><a href="global.html#getOrCreateConversation">getOrCreateConversation</a></li><li><a href="global.html#getOtherParticipant">getOtherParticipant</a></li><li><a href="global.html#getPreviewText">getPreviewText</a></li><li><a href="global.html#getProfile">getProfile</a></li><li><a href="global.html#getToken">getToken</a></li><li><a href="global.html#getUserConversations">getUserConversations</a></li><li><a href="global.html#getWishlist">getWishlist</a></li><li><a href="global.html#idToStr">idToStr</a></li><li><a href="global.html#io">io</a></li><li><a href="global.html#isAdmin">isAdmin</a></li><li><a href="global.html#login">login</a></li><li><a href="global.html#logout">logout</a></li><li><a href="global.html#logoutAdmin">logoutAdmin</a></li><li><a href="global.html#logoutUser">logoutUser</a></li><li><a href="global.html#placeOrder">placeOrder</a></li><li><a href="global.html#protect">protect</a></li><li><a href="global.html#refreshToken">refreshToken</a></li><li><a href="global.html#register">register</a></li><li><a href="global.html#removeFromWishlist">removeFromWishlist</a></li><li><a href="global.html#resetPassword">resetPassword</a></li><li><a href="global.html#searchBook">searchBook</a></li><li><a href="global.html#sendMessage">sendMessage</a></li><li><a href="global.html#server">server</a></li><li><a href="global.html#shuffleArray">shuffleArray</a></li><li><a href="global.html#socket">socket</a></li><li><a href="global.html#storage">storage</a></li><li><a href="global.html#updateBook">updateBook</a></li><li><a href="global.html#updateBookByAdmin">updateBookByAdmin</a></li><li><a href="global.html#updateOrderStatus">updateOrderStatus</a></li><li><a href="global.html#upload">upload</a></li><li><a href="global.html#verifyOtp">verifyOtp</a></li></ul>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc/jsdoc">JSDoc 4.0.4</a> on Wed Aug 27 2025 13:55:16 GMT+0530 (India Standard Time)
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

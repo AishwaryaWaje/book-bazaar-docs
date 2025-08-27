@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: Frontend/frontend/src/pages/MyBooks.jsx</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: Frontend/frontend/src/pages/MyBooks.jsx</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>import React, { useEffect, useState } from "react";
+import axios from "axios";
+import { getCurrentUser } from "../utils/AuthUtils";
+import { FiEdit2, FiTrash2 } from "react-icons/fi";
+
+const API = import.meta.env.VITE_API_URL;
+/**
+ * @typedef {object} BookEditFormData
+ * @property {string} title - The title of the book.
+ * @property {string} author - The author of the book.
+ * @property {string} price - The price of the book.
+ * @property {string} genere - The genre of the book.
+ * @property {string} condition - The condition of the book.
+ * @property {File|null} image - The image file for the book.
+ */
+/**
+ * @description MyBooks component displays a list of books uploaded by the authenticated user.
+ * Allows users to edit and delete their listed books.
+ * @returns {JSX.Element} The MyBooks page component.
+ */
+const MyBooks = () => {
+  /** @type {object|null} */
+  const [user] = useState(getCurrentUser());
+  /** @type {Array&lt;object>} */
+  const [books, setBooks] = useState([]);
+  /** @type {boolean} */
+  const [loading, setLoading] = useState(true);
+  /** @type {object|null} */
+  const [editingBook, setEditingBook] = useState(null);
+  /** @type {BookEditFormData} */
+  const [formData, setFormData] = useState({
+    title: "",
+    author: "",
+    price: "",
+    genere: "",
+    condition: "",
+    image: null,
+  });
+  /** @type {string|null} */
+  const [previewImage, setPreviewImage] = useState(null);
+  /** @type {boolean} */
+  const [updating, setUpdating] = useState(false);
+
+  /**
+   * @description Fetches the books listed by the current user from the API.
+   * Updates the `books` state and manages loading status.
+   * @returns {Promise&lt;void>}
+   */
+  const fetchBooks = async () => {
+    try {
+      const res = await axios.get(`${API}/api/books/mine`, {
+        withCredentials: true,
+      });
+      setBooks(res.data || []);
+    } catch (err) {
+      console.error("Error fetching my books", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  /**
+   * @description Effect hook to fetch books on component mount if a user is authenticated.
+   */
+  useEffect(() => {
+    if (user) fetchBooks();
+  }, []);
+
+  /**
+   * @description Handles the deletion of a book by its ID.
+   * Prompts for user confirmation before deletion.
+   * @param {string} bookId - The ID of the book to delete.
+   * @returns {Promise&lt;void>}
+   */
+  const handleDeleteBook = async (bookId) => {
+    if (!window.confirm("Are you sure you want to delete this book?")) return;
+    try {
+      await axios.delete(`${API}/api/books/${bookId}`, {
+        withCredentials: true,
+      });
+
+      setBooks((prev) => prev.filter((b) => b._id !== bookId));
+    } catch (err) {
+      console.error("Failed to delete book", err);
+      alert("Delete failed.");
+    }
+  };
+
+  /**
+   * @description Opens the edit modal for a specific book, populating the form with its current data.
+   * @param {object} book - The book object to be edited.
+   * @returns {void}
+   */
+  const openEditModal = (book) => {
+    setEditingBook(book);
+    setFormData({
+      title: book.title,
+      author: book.author,
+      price: book.price,
+      genere: book.genere,
+      condition: book.condition,
+      image: null,
+    });
+    setPreviewImage(book.image);
+  };
+
+  /**
+   * @description Closes the edit modal and resets the form data.
+   * @returns {void}
+   */
+  const closeEditModal = () => {
+    setEditingBook(null);
+    setFormData({
+      title: "",
+      author: "",
+      price: "",
+      genere: "",
+      condition: "",
+      image: null,
+    });
+    setPreviewImage(null);
+  };
+
+  /**
+   * @description Handles changes in the edit form input fields.
+   * @param {React.ChangeEvent&lt;HTMLInputElement|HTMLSelectElement>} e - The event object.
+   * @returns {void}
+   */
+  const handleInputChange = (e) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  /**
+   * @description Handles changes in the image file input for the edit form.
+   * Sets the new image file in formData and creates a preview URL.
+   * @param {React.ChangeEvent&lt;HTMLInputElement>} e - The event object.
+   * @returns {void}
+   */
+  const handleImageChange = (e) => {
+    const file = e.target.files[0];
+    setFormData((prev) => ({ ...prev, image: file }));
+    if (file) setPreviewImage(URL.createObjectURL(file));
+  };
+
+  /**
+   * @description Handles the submission of the updated book form.
+   * Sends a PUT request to the API to update the book details.
+   * @param {React.FormEvent&lt;HTMLFormElement>} e - The event object.
+   * @returns {Promise&lt;void>}
+   */
+  const handleUpdateBook = async (e) => {
+    e.preventDefault();
+    if (!editingBook) return;
+
+    setUpdating(true);
+    try {
+      const form = new FormData();
+      Object.keys(formData).forEach((key) => {
+        if (formData[key] !== null) form.append(key, formData[key]);
+      });
+
+      const res = await axios.put(`${API}/api/books/${editingBook._id}`, form, {
+        withCredentials: true,
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+
+      setBooks((prev) => prev.map((b) => (b._id === editingBook._id ? res.data : b)));
+      closeEditModal();
+    } catch (err) {
+      console.error("Failed to update book", err);
+      alert("Update failed.");
+    } finally {
+      setUpdating(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      &lt;div className="col-span-full text-center text-gray-500 text-sm py-8">
+        Loading your books...
+      &lt;/div>
+    );
+  }
+
+  return (
+    &lt;div className="p-6 max-w-5xl mx-auto">
+      {books.length === 0 ? (
+        &lt;div className="text-gray-500">You haven't uploaded any books yet.&lt;/div>
+      ) : (
+        &lt;div className="bg-white rounded-lg shadow overflow-hidden">
+          &lt;table className="w-full text-sm text-left text-gray-600">
+            &lt;tbody>
+              {books.map((book) => (
+                &lt;tr key={book._id} className="border-b hover:bg-gray-50">
+                  &lt;td className="px-4 py-3">
+                    &lt;img
+                      src={book.image || "/default-book.jpg"}
+                      alt={book.title}
+                      className="w-16 h-20 object-cover rounded"
+                    />
+                  &lt;/td>
+                  &lt;td className="px-4 py-3 font-medium">{book.title}&lt;/td>
+                  &lt;td className="px-4 py-3">{book.author}&lt;/td>
+                  &lt;td className="px-4 py-3">{book.genere || "N/A"}&lt;/td>
+                  &lt;td className="px-4 py-3">{book.condition || "N/A"}&lt;/td>
+                  &lt;td className="px-4 py-3 text-green-600 font-semibold">₹{book.price}&lt;/td>
+                  &lt;td className="px-4 py-3 text-center">
+                    &lt;button
+                      onClick={() => openEditModal(book)}
+                      className="p-2 text-yellow-500 hover:text-yellow-600 cursor-pointer"
+                      title="Edit Book">
+                      &lt;FiEdit2 size={18} />
+                    &lt;/button>
+                    &lt;button
+                      onClick={() => handleDeleteBook(book._id)}
+                      className="p-2 text-red-500 hover:text-red-600 cursor-pointer"
+                      title="Delete Book">
+                      &lt;FiTrash2 size={18} />
+                    &lt;/button>
+                  &lt;/td>
+                &lt;/tr>
+              ))}
+            &lt;/tbody>
+          &lt;/table>
+        &lt;/div>
+      )}
+
+      {editingBook &amp;&amp; (
+        &lt;div className="fixed inset-y-0 right-0 z-50 w-full max-w-sm bg-white shadow-xl p-6 transition-transform duration-300 transform animate-slideInRight">
+          &lt;button
+            onClick={closeEditModal}
+            className="absolute top-3 right-3 text-gray-500 hover:text-gray-800 transition cursor-pointer">
+            &lt;i className="fa-solid fa-xmark">&lt;/i>
+          &lt;/button>
+
+          &lt;h2 className="text-2xl font-bold mb-5 text-center text-gray-800">Edit Book&lt;/h2>
+
+          {previewImage &amp;&amp; (
+            &lt;div className="flex justify-center mb-4">
+              &lt;img
+                src={previewImage}
+                alt="Preview"
+                className="w-28 h-28 object-cover border rounded-lg shadow-md"
+              />
+            &lt;/div>
+          )}
+
+          &lt;form onSubmit={handleUpdateBook} className="space-y-4">
+            &lt;input
+              type="text"
+              name="title"
+              value={formData.title}
+              onChange={handleInputChange}
+              placeholder="Title"
+              className="w-full border px-3 py-2 rounded-lg"
+              required
+            />
+            &lt;input
+              type="text"
+              name="author"
+              value={formData.author}
+              onChange={handleInputChange}
+              placeholder="Author"
+              className="w-full border px-3 py-2 rounded-lg"
+              required
+            />
+            &lt;input
+              type="number"
+              name="price"
+              value={formData.price}
+              onChange={handleInputChange}
+              placeholder="Price"
+              className="w-full border px-3 py-2 rounded-lg"
+              required
+            />
+            &lt;input
+              type="text"
+              name="genere"
+              value={formData.genere}
+              onChange={handleInputChange}
+              placeholder="Genre"
+              className="w-full border px-3 py-2 rounded-lg"
+            />
+            &lt;select
+              name="condition"
+              value={formData.condition}
+              onChange={handleInputChange}
+              className="w-full border px-3 py-2 rounded-lg">
+              &lt;option value="">Select Condition&lt;/option>
+              &lt;option value="Brand New">Brand New&lt;/option>
+              &lt;option value="Like New">Like New&lt;/option>
+              &lt;option value="Good">Good&lt;/option>
+              &lt;option value="Acceptable">Acceptable&lt;/option>
+              &lt;option value="Worn">Worn&lt;/option>
+              &lt;option value="Damaged">Damaged&lt;/option>
+            &lt;/select>
+
+            &lt;input
+              type="file"
+              accept="image/*"
+              onChange={handleImageChange}
+              className="w-full border px-2 py-1 rounded-lg"
+            />
+
+            &lt;div className="flex justify-end gap-3 mt-4">
+              &lt;button
+                type="button"
+                onClick={closeEditModal}
+                className="px-4 py-2 rounded-lg bg-gray-300 hover:bg-gray-400 transition cursor-pointer">
+                Cancel
+              &lt;/button>
+              &lt;button
+                type="submit"
+                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition cursor-pointer"
+                disabled={updating}>
+                {updating ? "Updating..." : "Save Changes"}
+              &lt;/button>
+            &lt;/div>
+          &lt;/form>
+        &lt;/div>
+      )}
+    &lt;/div>
+  );
+};
+
+export default MyBooks;
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Global</h3><ul><li><a href="global.html#AddBook">AddBook</a></li><li><a href="global.html#Admin">Admin</a></li><li><a href="global.html#AdminLogin">AdminLogin</a></li><li><a href="global.html#App">App</a></li><li><a href="global.html#BookPreviewPane">BookPreviewPane</a></li><li><a href="global.html#ChatModal">ChatModal</a></li><li><a href="global.html#ChatPane">ChatPane</a></li><li><a href="global.html#FiltersBar">FiltersBar</a></li><li><a href="global.html#Footer">Footer</a></li><li><a href="global.html#ForgotPassword">ForgotPassword</a></li><li><a href="global.html#Home">Home</a></li><li><a href="global.html#Login">Login</a></li><li><a href="global.html#Messages">Messages</a></li><li><a href="global.html#MyBooks">MyBooks</a></li><li><a href="global.html#MyOrders">MyOrders</a></li><li><a href="global.html#Navbar">Navbar</a></li><li><a href="global.html#PORT">PORT</a></li><li><a href="global.html#Register">Register</a></li><li><a href="global.html#RequireAdmin">RequireAdmin</a></li><li><a href="global.html#SearchResults">SearchResults</a></li><li><a href="global.html#addToWishlist">addToWishlist</a></li><li><a href="global.html#adminLogin">adminLogin</a></li><li><a href="global.html#adminLogout">adminLogout</a></li><li><a href="global.html#app">app</a></li><li><a href="global.html#createBook">createBook</a></li><li><a href="global.html#deleteBook">deleteBook</a></li><li><a href="global.html#deleteBookByAdmin">deleteBookByAdmin</a></li><li><a href="global.html#deleteConversation">deleteConversation</a></li><li><a href="global.html#ensureParticipant">ensureParticipant</a></li><li><a href="global.html#forgotPassword">forgotPassword</a></li><li><a href="global.html#generateAdminToken">generateAdminToken</a></li><li><a href="global.html#getAdminUser">getAdminUser</a></li><li><a href="global.html#getAllBooks">getAllBooks</a></li><li><a href="global.html#getAllOrders">getAllOrders</a></li><li><a href="global.html#getAnalytics">getAnalytics</a></li><li><a href="global.html#getBooks">getBooks</a></li><li><a href="global.html#getCurrentUser">getCurrentUser</a></li><li><a href="global.html#getGenres">getGenres</a></li><li><a href="global.html#getMessages">getMessages</a></li><li><a href="global.html#getMyBooks">getMyBooks</a></li><li><a href="global.html#getMyOrders">getMyOrders</a></li><li><a href="global.html#getOrCreateConversation">getOrCreateConversation</a></li><li><a href="global.html#getOtherParticipant">getOtherParticipant</a></li><li><a href="global.html#getPreviewText">getPreviewText</a></li><li><a href="global.html#getProfile">getProfile</a></li><li><a href="global.html#getToken">getToken</a></li><li><a href="global.html#getUserConversations">getUserConversations</a></li><li><a href="global.html#getWishlist">getWishlist</a></li><li><a href="global.html#idToStr">idToStr</a></li><li><a href="global.html#io">io</a></li><li><a href="global.html#isAdmin">isAdmin</a></li><li><a href="global.html#login">login</a></li><li><a href="global.html#logout">logout</a></li><li><a href="global.html#logoutAdmin">logoutAdmin</a></li><li><a href="global.html#logoutUser">logoutUser</a></li><li><a href="global.html#placeOrder">placeOrder</a></li><li><a href="global.html#protect">protect</a></li><li><a href="global.html#refreshToken">refreshToken</a></li><li><a href="global.html#register">register</a></li><li><a href="global.html#removeFromWishlist">removeFromWishlist</a></li><li><a href="global.html#resetPassword">resetPassword</a></li><li><a href="global.html#searchBook">searchBook</a></li><li><a href="global.html#sendMessage">sendMessage</a></li><li><a href="global.html#server">server</a></li><li><a href="global.html#shuffleArray">shuffleArray</a></li><li><a href="global.html#socket">socket</a></li><li><a href="global.html#storage">storage</a></li><li><a href="global.html#updateBook">updateBook</a></li><li><a href="global.html#updateBookByAdmin">updateBookByAdmin</a></li><li><a href="global.html#updateOrderStatus">updateOrderStatus</a></li><li><a href="global.html#upload">upload</a></li><li><a href="global.html#verifyOtp">verifyOtp</a></li></ul>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc/jsdoc">JSDoc 4.0.4</a> on Wed Aug 27 2025 13:55:16 GMT+0530 (India Standard Time)
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

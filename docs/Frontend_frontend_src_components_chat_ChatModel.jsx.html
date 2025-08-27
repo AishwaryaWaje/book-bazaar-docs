@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: Frontend/frontend/src/components/chat/ChatModel.jsx</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: Frontend/frontend/src/components/chat/ChatModel.jsx</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>import axios from "axios";
+import BookPreviewPane from "./BookPreviewPane";
+import ChatPane from "./ChatPane";
+import { useNavigate } from "react-router-dom";
+import { getToken } from "../../utils/AuthUtils";
+
+const API = import.meta.env.VITE_API_URL;
+
+/**
+ * @description ChatModal component displays a chat interface alongside a book preview.
+ * Allows users to initiate a chat about a book and place an order.
+ * @param {object} props - React props.
+ * @param {object} props.book - The book object to display in the preview pane.
+ * @param {string} props.conversationId - The ID of the active conversation.
+ * @param {object|null} props.currentUser - The currently authenticated user object.
+ * @param {function(): void} props.onClose - Callback function to close the modal.
+ * @returns {JSX.Element} The ChatModal component.
+ */
+const ChatModal = ({ book, conversationId, currentUser, onClose }) => {
+  const navigate = useNavigate();
+
+  /**
+   * @description Handles the "Buy Now" action for a book.
+   * Places an order and redirects the user to the "My Orders" page on success.
+   * @param {string} bookId - The ID of the book to purchase.
+   * @returns {Promise&lt;void>}
+   */
+  const handleBuy = async (bookId) => {
+    try {
+      await axios.post(
+        `${API}/api/orders`,
+        { bookId },
+        {
+          withCredentials: true,
+          headers: { Authorization: `Bearer ${getToken()}` },
+        }
+      );
+      alert("Order placed successfully");
+      navigate("/my-orders");
+    } catch (err) {
+      console.error("Failed to place order", err);
+      alert("Failed to place order");
+    }
+  };
+
+  return (
+    &lt;div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+      &lt;div className="w-full max-w-4xl h-[70vh] bg-white rounded-xl shadow-xl grid grid-cols-1 md:grid-cols-2 relative overflow-hidden">
+        &lt;button
+          onClick={onClose}
+          className="absolute top-3 right-3 px-3 py-1 bg-gray-200 rounded-md hover:bg-gray-300 text-gray-800">
+          ✕
+        &lt;/button>
+
+        &lt;BookPreviewPane
+          book={book}
+          onBuy={handleBuy}
+          currentUser={currentUser}
+          isOrdered={book.isOrdered}
+        />
+
+        &lt;div className="h-full">
+          &lt;ChatPane conversationId={conversationId} currentUser={currentUser} />
+        &lt;/div>
+      &lt;/div>
+    &lt;/div>
+  );
+};
+
+export default ChatModal;
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Global</h3><ul><li><a href="global.html#AddBook">AddBook</a></li><li><a href="global.html#Admin">Admin</a></li><li><a href="global.html#AdminLogin">AdminLogin</a></li><li><a href="global.html#App">App</a></li><li><a href="global.html#BookPreviewPane">BookPreviewPane</a></li><li><a href="global.html#ChatModal">ChatModal</a></li><li><a href="global.html#ChatPane">ChatPane</a></li><li><a href="global.html#FiltersBar">FiltersBar</a></li><li><a href="global.html#Footer">Footer</a></li><li><a href="global.html#ForgotPassword">ForgotPassword</a></li><li><a href="global.html#Home">Home</a></li><li><a href="global.html#Login">Login</a></li><li><a href="global.html#Messages">Messages</a></li><li><a href="global.html#MyBooks">MyBooks</a></li><li><a href="global.html#MyOrders">MyOrders</a></li><li><a href="global.html#Navbar">Navbar</a></li><li><a href="global.html#PORT">PORT</a></li><li><a href="global.html#Register">Register</a></li><li><a href="global.html#RequireAdmin">RequireAdmin</a></li><li><a href="global.html#SearchResults">SearchResults</a></li><li><a href="global.html#addToWishlist">addToWishlist</a></li><li><a href="global.html#adminLogin">adminLogin</a></li><li><a href="global.html#adminLogout">adminLogout</a></li><li><a href="global.html#app">app</a></li><li><a href="global.html#createBook">createBook</a></li><li><a href="global.html#deleteBook">deleteBook</a></li><li><a href="global.html#deleteBookByAdmin">deleteBookByAdmin</a></li><li><a href="global.html#deleteConversation">deleteConversation</a></li><li><a href="global.html#ensureParticipant">ensureParticipant</a></li><li><a href="global.html#forgotPassword">forgotPassword</a></li><li><a href="global.html#generateAdminToken">generateAdminToken</a></li><li><a href="global.html#getAdminUser">getAdminUser</a></li><li><a href="global.html#getAllBooks">getAllBooks</a></li><li><a href="global.html#getAllOrders">getAllOrders</a></li><li><a href="global.html#getAnalytics">getAnalytics</a></li><li><a href="global.html#getBooks">getBooks</a></li><li><a href="global.html#getCurrentUser">getCurrentUser</a></li><li><a href="global.html#getGenres">getGenres</a></li><li><a href="global.html#getMessages">getMessages</a></li><li><a href="global.html#getMyBooks">getMyBooks</a></li><li><a href="global.html#getMyOrders">getMyOrders</a></li><li><a href="global.html#getOrCreateConversation">getOrCreateConversation</a></li><li><a href="global.html#getOtherParticipant">getOtherParticipant</a></li><li><a href="global.html#getPreviewText">getPreviewText</a></li><li><a href="global.html#getProfile">getProfile</a></li><li><a href="global.html#getToken">getToken</a></li><li><a href="global.html#getUserConversations">getUserConversations</a></li><li><a href="global.html#getWishlist">getWishlist</a></li><li><a href="global.html#idToStr">idToStr</a></li><li><a href="global.html#io">io</a></li><li><a href="global.html#isAdmin">isAdmin</a></li><li><a href="global.html#login">login</a></li><li><a href="global.html#logout">logout</a></li><li><a href="global.html#logoutAdmin">logoutAdmin</a></li><li><a href="global.html#logoutUser">logoutUser</a></li><li><a href="global.html#placeOrder">placeOrder</a></li><li><a href="global.html#protect">protect</a></li><li><a href="global.html#refreshToken">refreshToken</a></li><li><a href="global.html#register">register</a></li><li><a href="global.html#removeFromWishlist">removeFromWishlist</a></li><li><a href="global.html#resetPassword">resetPassword</a></li><li><a href="global.html#searchBook">searchBook</a></li><li><a href="global.html#sendMessage">sendMessage</a></li><li><a href="global.html#server">server</a></li><li><a href="global.html#shuffleArray">shuffleArray</a></li><li><a href="global.html#socket">socket</a></li><li><a href="global.html#storage">storage</a></li><li><a href="global.html#updateBook">updateBook</a></li><li><a href="global.html#updateBookByAdmin">updateBookByAdmin</a></li><li><a href="global.html#updateOrderStatus">updateOrderStatus</a></li><li><a href="global.html#upload">upload</a></li><li><a href="global.html#verifyOtp">verifyOtp</a></li></ul>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc/jsdoc">JSDoc 4.0.4</a> on Wed Aug 27 2025 13:55:16 GMT+0530 (India Standard Time)
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>

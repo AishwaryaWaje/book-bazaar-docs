@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>JSDoc: Source: Frontend/frontend/src/components/Navbar.jsx</title>
+
+    <script src="scripts/prettify/prettify.js"> </script>
+    <script src="scripts/prettify/lang-css.js"> </script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify-tomorrow.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc-default.css">
+</head>
+
+<body>
+
+<div id="main">
+
+    <h1 class="page-title">Source: Frontend/frontend/src/components/Navbar.jsx</h1>
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>import React, { useState, useEffect, useRef } from "react";
+import { Link, useNavigate, useLocation } from "react-router-dom";
+import { getCurrentUser, logoutUser, getAdminUser } from "../utils/AuthUtils";
+import socket from "../utils/Socket";
+import axios from "axios";
+
+const API = import.meta.env.VITE_API_URL;
+const DEBOUNCE_MS = 300;
+
+/**
+ * @description Navbar component providing navigation, search functionality, and user authentication status.
+ * @returns {JSX.Element} The Navbar component.
+ */
+const Navbar = () => {
+  /** @type {string} */
+  const [searchTerm, setSearchTerm] = useState("");
+  /** @type {boolean} */
+  const [isSearchActive, setIsSearchActive] = useState(false);
+  /** @type {object|null} */
+  const [user, setUser] = useState(getCurrentUser());
+  const admin = getAdminUser();
+  /** @type {boolean} */
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+
+  const navigate = useNavigate();
+  const location = useLocation();
+  const dropdownRef = useRef(null);
+  const debounceTimer = useRef(null);
+
+  /**
+   * @description Effect hook to handle clicks outside the dropdown to close it.
+   */
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (dropdownRef.current &amp;&amp; !dropdownRef.current.contains(e.target)) {
+        setDropdownOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  /**
+   * @description Effect hook to synchronize search term with URL query parameter when navigating.
+   */
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const q = params.get("q") || "";
+    if (location.pathname === "/search") {
+      setSearchTerm(q);
+      setIsSearchActive(q.trim().length > 0);
+    } else {
+      setIsSearchActive(false);
+    }
+  }, [location]);
+
+  /**
+   * @description Effect hook for debounced search functionality. Navigates to search results after a delay.
+   */
+  useEffect(() => {
+    if (!isSearchActive) return;
+
+    if (debounceTimer.current) clearTimeout(debounceTimer.current);
+
+    debounceTimer.current = setTimeout(() => {
+      const trimmed = searchTerm;
+
+      if (location.pathname === "/login") return;
+
+      if (trimmed) {
+        navigate(`/search?q=${encodeURIComponent(trimmed)}`, { replace: true });
+      } else {
+        if (location.pathname === "/search") {
+          navigate("/", { replace: true });
+        }
+        setIsSearchActive(false);
+      }
+    }, DEBOUNCE_MS);
+
+    return () => clearTimeout(debounceTimer.current);
+  }, [searchTerm, isSearchActive, location, navigate]);
+
+  /**
+   * @description Handles user logout, clears authentication data, and redirects to the login page.
+   * @returns {Promise&lt;void>}
+   */
+  const handleLogout = async () => {
+    try {
+      await axios.post(`${API}/api/auth/logout`, {}, { withCredentials: true });
+    } catch (err) {
+      console.error("Logout failed", err);
+    }
+
+    socket.disconnect();
+    logoutUser();
+    setUser(null);
+    setDropdownOpen(false);
+    setIsSearchActive(false);
+    setSearchTerm("");
+    navigate("/login");
+  };
+
+  /**
+   * @description Navigates to a specified path and closes dropdown/search.
+   * @param {string} path - The path to navigate to.
+   * @returns {void}
+   */
+  const go = (path) => {
+    setDropdownOpen(false);
+    setIsSearchActive(false);
+    navigate(path);
+  };
+
+  /**
+   * @description Handles clicks on protected navigation links. Redirects to login if not authenticated.
+   * @param {string} path - The path to navigate to.
+   * @returns {void}
+   */
+  const handleProtectedClick = (path) => {
+    if (!user) {
+      alert("Please login to view this page.");
+      setIsSearchActive(false);
+      navigate("/login");
+      return;
+    }
+    setIsSearchActive(false);
+    navigate(path);
+  };
+
+  /**
+   * @description Handles changes in the search input field.
+   * @param {React.ChangeEvent&lt;HTMLInputElement>} e - The event object.
+   * @returns {void}
+   */
+  const handleSearchChange = (e) => {
+    const value = e.target.value;
+    setSearchTerm(value);
+    if (!isSearchActive &amp;&amp; value.trim().length > 0) {
+      setIsSearchActive(true);
+    }
+  };
+
+  if (admin) return null;
+
+  return (
+    &lt;nav className="sticky top-0 z-50 bg-black text-white px-4 py-3 flex items-center justify-between w-full">
+      &lt;div className="flex items-center gap-6">
+        &lt;Link
+          to="/"
+          className="text-xl font-bold"
+          onClick={() => {
+            setIsSearchActive(false);
+            setDropdownOpen(false);
+          }}>
+          BookBazaar
+        &lt;/Link>
+
+        &lt;input
+          type="text"
+          value={searchTerm}
+          onChange={handleSearchChange}
+          placeholder="Search books by Title/Author..."
+          className="px-3 py-1 text-white placeholder-white rounded-md w-64 border border-white bg-transparent"
+        />
+      &lt;/div>
+
+      &lt;div className="flex items-center gap-6 text-sm relative">
+        {user &amp;&amp; (
+          &lt;button
+            onClick={() => handleProtectedClick("/messages")}
+            className="hover:underline cursor-pointer"
+            type="button">
+            &lt;i className="fa-solid fa-envelope">&lt;/i>
+          &lt;/button>
+        )}
+
+        &lt;button
+          onClick={() => handleProtectedClick("/wishlist")}
+          className="hover:underline cursor-pointer"
+          type="button">
+          &lt;i className="fa-solid fa-heart">&lt;/i>
+        &lt;/button>
+
+        {!user ? (
+          &lt;Link
+            to="/login"
+            className="hover:underline "
+            onClick={() => {
+              setIsSearchActive(false);
+              setDropdownOpen(false);
+            }}>
+            &lt;i className="fa-solid fa-user">&lt;/i> Login
+          &lt;/Link>
+        ) : (
+          &lt;div ref={dropdownRef} className="relative">
+            &lt;button
+              onClick={() => setDropdownOpen((v) => !v)}
+              className="hover:underline flex items-center gap-1 cursor-pointer"
+              type="button">
+              {user.username}
+              &lt;span className="text-xs">{dropdownOpen ? "▲" : "▼"}&lt;/span>
+            &lt;/button>
+
+            {dropdownOpen &amp;&amp; (
+              &lt;div className="absolute right-0 mt-2 bg-white text-black rounded shadow-md z-10 w-40 py-1 text-sm">
+                &lt;button
+                  onClick={() => go("/add-book")}
+                  className="block w-full px-4 py-2 text-left hover:bg-gray-100 cursor-pointer"
+                  type="button">
+                  Add Book
+                &lt;/button>
+                &lt;button
+                  onClick={() => go("/my-books")}
+                  className="block w-full px-4 py-2 text-left hover:bg-gray-100 cursor-pointer"
+                  type="button">
+                  My Books
+                &lt;/button>
+                &lt;button
+                  onClick={() => go("/my-orders")}
+                  className="block w-full px-4 py-2 text-left hover:bg-gray-100 cursor-pointer"
+                  type="button">
+                  My Orders
+                &lt;/button>
+                &lt;button
+                  onClick={() => go("/wishlist")}
+                  className="block w-full px-4 py-2 text-left hover:bg-gray-100 cursor-pointer"
+                  type="button">
+                  My Wishlist
+                &lt;/button>
+                &lt;button
+                  onClick={() => go("/messages")}
+                  className="block w-full px-4 py-2 text-left hover:bg-gray-100 cursor-pointer"
+                  type="button">
+                  Messages
+                &lt;/button>
+                &lt;div className="border-t my-1" />
+                &lt;button
+                  onClick={handleLogout}
+                  className="block w-full px-4 py-2 text-left hover:bg-gray-100 text-red-600 cursor-pointer"
+                  type="button">
+                  Logout
+                &lt;/button>
+              &lt;/div>
+            )}
+          &lt;/div>
+        )}
+      &lt;/div>
+    &lt;/nav>
+  );
+};
+
+export default Navbar;
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+</div>
+
+<nav>
+    <h2><a href="index.html">Home</a></h2><h3>Global</h3><ul><li><a href="global.html#AddBook">AddBook</a></li><li><a href="global.html#Admin">Admin</a></li><li><a href="global.html#AdminLogin">AdminLogin</a></li><li><a href="global.html#App">App</a></li><li><a href="global.html#BookPreviewPane">BookPreviewPane</a></li><li><a href="global.html#ChatModal">ChatModal</a></li><li><a href="global.html#ChatPane">ChatPane</a></li><li><a href="global.html#FiltersBar">FiltersBar</a></li><li><a href="global.html#Footer">Footer</a></li><li><a href="global.html#ForgotPassword">ForgotPassword</a></li><li><a href="global.html#Home">Home</a></li><li><a href="global.html#Login">Login</a></li><li><a href="global.html#Messages">Messages</a></li><li><a href="global.html#MyBooks">MyBooks</a></li><li><a href="global.html#MyOrders">MyOrders</a></li><li><a href="global.html#Navbar">Navbar</a></li><li><a href="global.html#PORT">PORT</a></li><li><a href="global.html#Register">Register</a></li><li><a href="global.html#RequireAdmin">RequireAdmin</a></li><li><a href="global.html#SearchResults">SearchResults</a></li><li><a href="global.html#addToWishlist">addToWishlist</a></li><li><a href="global.html#adminLogin">adminLogin</a></li><li><a href="global.html#adminLogout">adminLogout</a></li><li><a href="global.html#app">app</a></li><li><a href="global.html#createBook">createBook</a></li><li><a href="global.html#deleteBook">deleteBook</a></li><li><a href="global.html#deleteBookByAdmin">deleteBookByAdmin</a></li><li><a href="global.html#deleteConversation">deleteConversation</a></li><li><a href="global.html#ensureParticipant">ensureParticipant</a></li><li><a href="global.html#forgotPassword">forgotPassword</a></li><li><a href="global.html#generateAdminToken">generateAdminToken</a></li><li><a href="global.html#getAdminUser">getAdminUser</a></li><li><a href="global.html#getAllBooks">getAllBooks</a></li><li><a href="global.html#getAllOrders">getAllOrders</a></li><li><a href="global.html#getAnalytics">getAnalytics</a></li><li><a href="global.html#getBooks">getBooks</a></li><li><a href="global.html#getCurrentUser">getCurrentUser</a></li><li><a href="global.html#getGenres">getGenres</a></li><li><a href="global.html#getMessages">getMessages</a></li><li><a href="global.html#getMyBooks">getMyBooks</a></li><li><a href="global.html#getMyOrders">getMyOrders</a></li><li><a href="global.html#getOrCreateConversation">getOrCreateConversation</a></li><li><a href="global.html#getOtherParticipant">getOtherParticipant</a></li><li><a href="global.html#getPreviewText">getPreviewText</a></li><li><a href="global.html#getProfile">getProfile</a></li><li><a href="global.html#getToken">getToken</a></li><li><a href="global.html#getUserConversations">getUserConversations</a></li><li><a href="global.html#getWishlist">getWishlist</a></li><li><a href="global.html#idToStr">idToStr</a></li><li><a href="global.html#io">io</a></li><li><a href="global.html#isAdmin">isAdmin</a></li><li><a href="global.html#login">login</a></li><li><a href="global.html#logout">logout</a></li><li><a href="global.html#logoutAdmin">logoutAdmin</a></li><li><a href="global.html#logoutUser">logoutUser</a></li><li><a href="global.html#placeOrder">placeOrder</a></li><li><a href="global.html#protect">protect</a></li><li><a href="global.html#refreshToken">refreshToken</a></li><li><a href="global.html#register">register</a></li><li><a href="global.html#removeFromWishlist">removeFromWishlist</a></li><li><a href="global.html#resetPassword">resetPassword</a></li><li><a href="global.html#searchBook">searchBook</a></li><li><a href="global.html#sendMessage">sendMessage</a></li><li><a href="global.html#server">server</a></li><li><a href="global.html#shuffleArray">shuffleArray</a></li><li><a href="global.html#socket">socket</a></li><li><a href="global.html#storage">storage</a></li><li><a href="global.html#updateBook">updateBook</a></li><li><a href="global.html#updateBookByAdmin">updateBookByAdmin</a></li><li><a href="global.html#updateOrderStatus">updateOrderStatus</a></li><li><a href="global.html#upload">upload</a></li><li><a href="global.html#verifyOtp">verifyOtp</a></li></ul>
+</nav>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc/jsdoc">JSDoc 4.0.4</a> on Wed Aug 27 2025 13:55:16 GMT+0530 (India Standard Time)
+</footer>
+
+<script> prettyPrint(); </script>
+<script src="scripts/linenumber.js"> </script>
+</body>
+</html>
